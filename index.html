@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>First World</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="First World"><meta name="theme-color" content="#0b0f1a"><meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" href="icone-192.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:#0b0f1a;color:#eef2fb;font:17px/1.45 system-ui,-apple-system,sans-serif}
+main{max-width:460px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 40px) 20px calc(env(safe-area-inset-bottom,0px) + 30px)}
+img{width:96px;height:96px;border-radius:22px;display:block;margin:0 0 18px}
+h1{font-size:30px;margin:0 0 6px;letter-spacing:-.01em}p{margin:0 0 18px;color:#b9c4dc}
+ol{margin:0 0 20px;padding:0;list-style:none;counter-reset:n}li{counter-increment:n;padding:13px 0 13px 44px;position:relative;border-top:1px solid #27314c}li:before{content:counter(n);position:absolute;left:0;top:12px;width:28px;height:28px;border-radius:50%;background:#1a2238;border:1px solid #34405f;display:grid;place-items:center;color:#ffcf4a;font-weight:650;font-size:15px}
+b{font-weight:650}svg{width:20px;height:20px;vertical-align:-4px;color:#7db4ff}
+button,label.pr{font:inherit;display:block;width:100%;text-align:center;border-radius:12px;padding:14px;margin:0 0 10px;border:1px solid #34405f;background:#1a2238;color:inherit;cursor:pointer}
+.pr{background:#ffcf4a!important;color:#1b1600!important;border-color:#ffcf4a!important;font-weight:650;font-size:18px!important}
+.lien{background:none;border:0;color:#9fb4de;text-decoration:underline;font-size:15px}
+input{position:absolute;width:1px;height:1px;opacity:0}input:focus-visible+label{outline:3px solid #fff;outline-offset:2px}
+#msg{min-height:24px;color:#ffcf4a}[hidden]{display:none!important}
+</style></head><body><main>
+<img src="icone-192.png" alt="">
+<h1>First World</h1>
+<section id="inst" hidden><p>Installe l’application sur ton écran d’accueil&nbsp;: tu joueras en plein écran, même sans internet.</p>
+<ol><li>Touche <b>Partager</b> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4 4 4M6 11H5v10h14V11h-1"/></svg> en bas de Safari (ou dans le menu <b>•••</b>).</li><li>Choisis <b>Sur l’écran d’accueil</b>, puis <b>Ajouter</b>.</li><li>Ouvre <b>First World</b> depuis ton écran d’accueil.</li></ol>
+<button class="lien" id="ici">Continuer ici, sans installer</button></section>
+<section id="choix" hidden><p id="txt">Choisis une seule fois le fichier du jeu, « Pokemon 3D.html ». Il reste uniquement sur cet appareil.</p>
+<input type="file" id="f"><label for="f" class="pr">Choisir le fichier du jeu</label>
+<button id="jouer" hidden>Jouer au jeu déjà installé</button></section>
+<p id="msg" role="status"></p>
+</main><script>
+'use strict';
+const $=i=>document.getElementById(i), msg=t=>$('msg').textContent=t, JEU='jeu.html';
+const app=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
+const iOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1;
+const url=()=>new URL(JEU,location.href).href.split('#')[0];
+const present=async()=>!!(await (await caches.open('jeu')).match(url()));
+const pret=async()=>{await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; if(!navigator.serviceWorker.controller)await new Promise(r=>{navigator.serviceWorker.addEventListener('controllerchange',r,{once:true});setTimeout(r,3000)})};
+const joue=()=>location.replace(JEU);
+async function debut(){
+  if(!('serviceWorker' in navigator)||!('caches' in window)){msg('Ouvre cette page dans Safari (pas dans une autre application, ni en navigation privée).');return}
+  await pret(); const la=await present(), changer=location.hash=='#changer';
+  if(la&&!changer){joue();return}
+  $('jouer').hidden=!la; if(la)$('txt').textContent='Choisis le nouveau fichier « Pokemon 3D.html ». Tes sauvegardes sont conservées.';
+  if(iOS&&!app&&!la)$('inst').hidden=false; else $('choix').hidden=false;
+}
+$('ici').onclick=()=>{$('inst').hidden=true;$('choix').hidden=false}; $('jouer').onclick=joue;
+$('f').onchange=async e=>{const f=e.target.files[0]; e.target.value=''; if(!f)return;
+  try{msg('Installation du jeu…'); const t=await f.text();
+    if(f.size<2e6||!t.includes('id="rom"')||!/<!doctype html/i.test(t.slice(0,200))){msg('Ce n’est pas le bon fichier : il faut « Pokemon 3D.html » (environ 23 Mo).');return}
+    await (await caches.open('jeu')).put(url(),new Response(new Blob([t],{type:'text/html'}),{headers:{'Content-Type':'text/html; charset=utf-8'}}));
+    if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist().catch(()=>{});
+    if(!await present())throw Error('fichier non conservé'); msg('C’est prêt !'); joue();
+  }catch(x){msg('Installation impossible : '+(x.message||x)+'. Vérifie qu’il reste de la place sur l’appareil.')}};
+debut().catch(x=>msg('Problème au démarrage : '+(x.message||x)));
+</script></body></html>
