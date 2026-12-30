@@ -1,5 +1,13 @@
 // disposition des touches tactiles de First World (chargée par le jeu et, plus récente, par l'application)
-(()=>{'use strict'; const V=2; if(window.FWT&&window.FWT.v>=V)return;
+// mise a jour : Safari rouvre souvent cette page sans repasser par l'accueil, qui installe les nouveautes ; on verifie donc aussi ici
+(()=>{'use strict'; if(window.FWMAJ||!/\/jeu\.html$/.test(location.pathname)||!window.caches)return; window.FWMAJ=1; let vu=0;
+const enjeu=()=>{try{return !!image}catch(e){return false}};
+const va=()=>location.replace('./'); window.FWVA=()=>{try{verifie(true)}catch(e){} try{gardeAuto()}catch(e){} setTimeout(va,700)};
+const voit=async()=>{if(document.hidden||Date.now()-vu<20000)return; vu=Date.now(); try{const n=await(await fetch('moteur.json',{cache:'no-store'})).json(),r=await(await caches.open('jeu')).match(location.origin+location.pathname); if(!r||!n.v||r.headers.get('X-Moteur')==n.v)return;
+  if(!enjeu()){let d=null; try{d=sessionStorage.getItem('fw-maj');sessionStorage.setItem('fw-maj',n.v)}catch(e){return} if(d!=n.v)va(); return}
+  if(document.getElementById('fwmaj'))return; const b=document.createElement('button'); b.id='fwmaj'; b.textContent='Nouvelle version : touche ici (ta partie est gardée)'; b.style.cssText='position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 8px);transform:translateX(-50%);z-index:9;width:max-content;min-width:0;margin:0;padding:9px 16px;border:0;border-radius:20px;background:#ffcf4a;color:#1b1600;font:650 14px system-ui'; b.onclick=window.FWVA; document.body.append(b)}catch(e){}};
+voit(); document.addEventListener('visibilitychange',voit); setInterval(voit,300000)})();
+(()=>{'use strict'; const V=3; if(window.FWT&&window.FWT.v>=V)return;
 const $=i=>document.getElementById(i), B=document.body, pad=$('pad'); if(!pad||typeof tact==='undefined')return;
 const premier=!window.FWT, F=window.FWT={v:V}; let z=[],c={x:0,y:0,u:60}; const pris=new Map();
 const st=document.createElement('style'); st.textContent=`
@@ -22,12 +30,12 @@ F.pave=()=>{const W=innerWidth,H=innerHeight,p=H>W,cs=getComputedStyle($('marge'
   const pil=p?1.4:1.24; c={x:ax,y,u}; met('vit',X4[0],X4[1],u*.86,u*.86,Math.max(12,u*.27));
   z=[['▲',64,ax,y-u,u],['▼',128,ax,y+u,u],['◀',32,ax-u,y,u],['▶',16,ax+u,y,u],['A',1,...A,u*1.12],['B',2,...Bb,u*1.12],['L',512,...l,u*.74,u*1.5],['R',256,...r,u*.74,u*1.5],['SELECT',4,...se,u*.5,u*pil],['START',8,...sa,u*.5,u*pil]];
   pad.innerHTML=z.map(q=>{const w=q[5]||q[4],h=q[4]; return `<b style="left:${q[2]-w/2}px;top:${q[3]-h/2}px;width:${w}px;height:${h}px;font-size:${q[5]?Math.max(10,h*(q[0].length>1?.38:.44)):h*.34}px;border-radius:${q[5]?h/2+'px':'50%'}">${q[0]}</b>`}).join('')};
-const acte={vit:()=>typeof accel=='function'?accel():$('vit').click(),sg:()=>$('sg').click(),sd:()=>$('sd').click(),ouvre:()=>$('ouvre').click()};
+const acte={vit:()=>typeof accel=='function'?accel():$('vit').click(),sg:()=>$('sg').click(),sd:()=>$('sd').click(),ouvre:()=>$('ouvre').click(),fwmaj:()=>window.FWVA()};
 // une seule touche par doigt : la plus proche, pour ne jamais appuyer sur deux boutons voisins
 const vise=(X,Y)=>{const dx=X-c.x,dy=Y-c.y,d=Math.hypot(dx,dy); let m=null,k=1; for(const q of z.slice(4)){const w=(q[5]||q[4])/2+c.u*.2,h=q[4]/2+c.u*.2,e=q[5]?Math.max(Math.abs(X-q[2])/w,Math.abs(Y-q[3])/h):Math.hypot(X-q[2],Y-q[3])/w; if(e<k){k=e;m=q[1]}}
   if(m)return m; if(d<c.u*2&&d>c.u*.22)return Math.abs(dx)>Math.abs(dy)?(dx>0?16:32):(dy>0?128:64); return 0};
 F.maj=e=>{if(!marche||!B.classList.contains('tactile')){pris.clear();return} e.preventDefault(); e.stopImmediatePropagation();
-  for(const t of e.changedTouches){if(e.type=='touchstart'){const b=t.target.closest&&t.target.closest('#vit,#sg,#sd,#ouvre'); if(b){pris.set(t.identifier,b.id); if(b.id=='vit')acte.vit()}}
+  for(const t of e.changedTouches){if(e.type=='touchstart'){const b=t.target.closest&&t.target.closest('#vit,#sg,#sd,#ouvre,#fwmaj'); if(b){pris.set(t.identifier,b.id); if(b.id=='vit')acte.vit()}}
     else if(e.type!='touchmove'&&pris.has(t.identifier)){const i=pris.get(t.identifier),r=$(i).getBoundingClientRect(); pris.delete(t.identifier); if(e.type=='touchend'&&i!='vit'&&t.clientX>r.left-12&&t.clientX<r.right+12&&t.clientY>r.top-12&&t.clientY<r.bottom+12){if(typeof ctx!=='undefined'&&ctx&&ctx.state!='running')ctx.resume(); acte[i]()}}}
   tact.clear(); if(marche)for(const t of e.touches)if(!pris.has(t.identifier)){const k=vise(t.clientX,t.clientY); if(k)tact.add(k)}
   [...pad.children].forEach((b,i)=>b.classList.toggle('on',tact.has(z[i][1])))};
