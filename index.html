@@ -45,7 +45,7 @@ async function maj(){try{
   const F='</scr'+'ipt>',P='<scr'+'ipt type="text/plain" id="',rom=entre(P+'rom">',F),d={'/*ROM*/':rom,'/*LIEUX*/':entre(P+'lieux">',F),'/*MOTEUR*/':entre('<input type="file" id="fic" hidden>\n<scr'+'ipt>',F)};
   if(!n.roms.includes(await sha(rom)))return; let o=m; for(const k in d){if(o.split(k).length!=2)return; o=o.replace(k,()=>d[k])}
   await c.put(url(),new Response(new Blob([o],{type:'text/html'}),{headers:{'Content-Type':'text/html; charset=utf-8','X-Moteur':n.v}}));
-}catch(x){}finally{msg('')}}
+}catch(x){if(navigator.onLine!==false){msg('La mise à jour n’a pas pu se faire ('+(x&&x.message||x)+'). Nouvel essai au prochain lancement.'); await new Promise(r=>setTimeout(r,3500))}}finally{msg('')}}
 async function debut(){
   if(!('serviceWorker' in navigator)||!('caches' in window)){msg('Ouvre cette page dans Safari (pas dans une autre application, ni en navigation privée).');return}
   await pret(); const la=await present(), changer=location.hash=='#changer';
